@@ -8,7 +8,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 class Base(DeclarativeBase):
     """Base class for all table models"""
-    metaData = MetaData(naming_convention=NAMING_CONVENTIONS)
+    metadata = MetaData(naming_convention=NAMING_CONVENTIONS)
 
 def get_db():
     db = SessionLocal()

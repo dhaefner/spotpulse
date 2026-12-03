@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     smtp_user: str
     smtp_password: str
 
+    entsoe_api_key: str
+    entsoe_base_url: str = "https://web-api.tp.entsoe.eu/api"
+    entsoe_bidding_zone: str = "10Y1001A1001A82H"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

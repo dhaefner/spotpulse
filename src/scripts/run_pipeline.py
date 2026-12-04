@@ -5,6 +5,7 @@ from datetime import date
 from src.spotpulse.core.database import Base, SessionLocal, engine
 from src.spotpulse.models import *
 from src.spotpulse.pipeline.enricher import enrich
+from src.spotpulse.pipeline.period_stats import compute_period_stats
 from src.spotpulse.pipeline.runner import run_pipeline
 from src.spotpulse.repositories.price_repository import PriceRepository
 from src.spotpulse.utils.time_utils import next_delivery_date
@@ -25,6 +26,14 @@ def main() -> None:
         print(f"max:     {stats.maximum.price:.2f} at {stats.maximum.start:%H:%M}")
         print(f"cheapest hour: {stats.cheapest_hour_start:%H:%M}"
               f"({stats.cheapest_hour_average:.2f} EUR/MWh")
+
+        period = compute_period_stats(PriceRepository(db), day)
+        print(f"month avg:      {period.month_average:.2f} "
+              f"({period.month_days_covered}/{period.month_days_total} days)")
+        print(f"year avg:       {period.year_average:.2f} "
+              f"({period.year_days_covered}/{period.year_days_total} days)")
+        print(f"workingdays avg: {period.workdays_average_year:.2f} "
+              f"({period.workdays_slot_count} slots)")
 
 if __name__ == "__main__":
     main()

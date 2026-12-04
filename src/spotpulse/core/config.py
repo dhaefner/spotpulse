@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str
     smtp_password: str
+    smtp_from: str
 
     entsoe_api_key: str
     entsoe_base_url: str = "https://web-api.tp.entsoe.eu/api"

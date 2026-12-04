@@ -5,6 +5,8 @@ from src.spotpulse.utils.time_utils import position_to_local
 
 SLOTS_PER_HOUR = 4
 
+HIGH_PRICE_THRESHOLD = 200.0
+
 
 @dataclass(frozen=True)
 class SlotInfo:
@@ -53,6 +55,13 @@ def enrich(day: date, prices: dict[int, float]) -> DayStats:
         negative_slots=sum(1 for v in values if v < 0),
     )
 
+def slots_above(day: date, prices: dict[int, float], threshold: float) -> list[SlotInfo]:
+    """All slots with a price strictly above the threshold, in chronological order."""
+    return [
+        _slot(day, position, prices)
+        for position in sorted(prices)
+        if prices[position] > threshold
+    ]
 
 def _slot(day: date, position: int, prices: dict[int, float]) -> SlotInfo:
     return SlotInfo(

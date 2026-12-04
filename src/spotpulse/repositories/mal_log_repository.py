@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from src.spotpulse.models import MailLog
 
 class MailLogRepository:
-    def __int__(self, db: Session):
+    def __init__(self, db: Session):
         self.db = db
 
     def was_sent(self, delivery_date: date) -> bool:

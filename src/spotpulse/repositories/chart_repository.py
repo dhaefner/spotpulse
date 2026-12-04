@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from src.spotpulse.models import Chart
 
 class ChartRepository:
-    def __int__(self, db: Session):
+    def __init__(self, db: Session):
         self.db = db
 
     def get(self, delivery_date: date) -> Chart | None:
@@ -21,8 +21,8 @@ class ChartRepository:
     def save(self, delivery_date: date, image: bytes) -> Chart:
         """Creates or replaces the chart (one chart per day)"""
         chart = self.get(delivery_date)
-        if chart in None:
-            chart = Chart(delivery_date, image=image)
+        if chart is None:
+            chart = Chart(delivery_date=delivery_date, image=image)
             self.db.add(chart)
         else:
             chart.image = image

@@ -1,6 +1,7 @@
 import logging
 import sys
 from datetime import date
+from pathlib import Path
 
 from src.spotpulse.core.database import Base, SessionLocal, engine
 from src.spotpulse.models import *
@@ -9,6 +10,8 @@ from src.spotpulse.pipeline.period_stats import compute_period_stats
 from src.spotpulse.pipeline.runner import run_pipeline
 from src.spotpulse.repositories.price_repository import PriceRepository
 from src.spotpulse.utils.time_utils import next_delivery_date
+from src.spotpulse.pipeline.chart_service import generate_chart
+from src.spotpulse.repositories.chart_repository import ChartRepository
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: $(message)s")
@@ -34,6 +37,10 @@ def main() -> None:
               f"({period.year_days_covered}/{period.year_days_total} days)")
         print(f"workingdays avg: {period.workdays_average_year:.2f} "
               f"({period.workdays_slot_count} slots)")
+
+        status = generate_chart(db, day)
+        print(f"chart: {status.value}")
+        Path(f"chart_{day}.png").write_bytes(ChartRepository(db).get_image(day))
 
 if __name__ == "__main__":
     main()

@@ -26,6 +26,13 @@ class PriceRepository:
         )
         return list(self.db.scalars(stmt))
 
+    def get_slots_between(self, start: date, end: date) -> list[tuple[date, int, float]]:
+        """Lightweight (delivery_date, position, price) rows. Both bounds inclusive."""
+        stmt = select(Price.delivery_date, Price.position, Price.price).where(
+            Price.delivery_date.between(start, end)
+        )
+        return [(d, pos, float(price)) for d, pos, price in self.db.execute(stmt)]
+
     def count_by_date(self, delivery_date: date) -> int:
         stmt = select(func.count()).select_from(Price).where(
             Price.delivery_date == delivery_date

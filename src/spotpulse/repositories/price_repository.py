@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from src.spotpulse.models import Price
 
 class PriceRepository:
-    def __int__(self, db: Session):
+    def __init__(self, db: Session):
         self.db = db
 
     def get_by_date(self, delivery_date: date) -> list[Price]:

@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     entsoe_base_url: str = "https://web-api.tp.entsoe.eu/api"
     entsoe_bidding_zone: str = "10Y1001A1001A82H"
 
+    log_level: str = "INFO"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

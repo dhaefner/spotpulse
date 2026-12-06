@@ -34,6 +34,10 @@ COMMANDS: dict[str, Command] = {
         "src.scripts.run_pipeline",
         "Test run: prices, statistics and chart file for one day",
     ),
+    "serve": Command(
+        "src.scripts.serve",
+        "Run the API (Flask development server)",
+    ),
 }
 
 def _usage() -> str:

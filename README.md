@@ -1,7 +1,7 @@
 # SpotPulse
-SpotPulse fetches the German da-ahead electricity prices (bidding zone DE-LU) 
+SpotPulse fetches the German day-ahead electricity prices (bidding zone DE-LU)
 from the [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/),
-stores them in a database and sends a daily mail with key figures 
+stores them in a database and sends a daily mail with key figures
 and a price chart.
 
 It is the rebuild of the earlier ESMP spot market project.
@@ -11,22 +11,20 @@ It is the rebuild of the earlier ESMP spot market project.
 - Fetches day-ahead prices in 15-minute resolution from the ENTSO-E API,
   with retries and backoff
 - Validates every day (completeness, plausible prices) before anything is stored
-- Handles daylight saving time: delivery days have 96 slots, or 92 / 100 
+- Handles daylight saving time: delivery days have 96 slots, or 92 / 100
   on clock-change days
 - Computes key figures per day: average, minimum and maximum slot, cheapest hour,
   negative-price slots
-- Computes the average of the current month, the current year, 
+- Computes the average of the current month, the current year,
   and the year-to-date **workdays average** (Monday 06:00 to Saturday 06:00, Europe/Berlin)
 - Renders a price chart (PNG) with the day, month, year and workday averages as lines
 - Sends an HTML mail with the chart embedded, the key figures and a list of all slots
   above 200 EUR/MWh (plain text fallback included)
-- Every step is idempotent: prices, chart and mail are skipped of they already
+- Every step is idempotent: prices, chart and mail are skipped if they already
   exist for the day
+- Read-only JSON API with the prices and key figures of a delivery day (`GET /data`)
 - Central command line interface for all tasks, plus scripts for backfilling
   and importing legacy data
-
-Planned: a Flask API with a `/data` endpoint.
-
 
 ## How it works
 
@@ -38,6 +36,7 @@ flowchart LR
     D --> E[(prices)]
     E --> F[enricher + period stats]
     F --> G[chart renderer]
+    F --> L[JSON API /data]
     G --> H[(charts)]
     F --> I[mail builder]
     H --> I
@@ -84,17 +83,17 @@ Never commit the `.env` file.
 # Database (see config.py for the full list of database settings)
 DB_HOST=localhost
 DB_PASSWORD=...
- 
+
 # ENTSO-E
 ENTSOE_API_KEY=...
- 
+
 # Mail
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_USER=...
 SMTP_PASSWORD=...
 SMTP_FROM="SpotPulse <spotpulse@example.com>"
- 
+
 LOG_LEVEL=INFO
 ```
 
@@ -116,6 +115,7 @@ python -m src.cli                    # list all commands
 | `add-recipient` | Add a mail recipient: `<email> [name]` |
 | `import-legacy` | One-off import of legacy prices from a SQLite file (`--dry-run` to check first) |
 | `run-pipeline` | Test run: prices, statistics and a chart file for one day |
+| `serve` | Run the API with the Flask development server (`--host`, `--port`) |
 
 Examples:
 
@@ -126,6 +126,7 @@ python -m src.cli add-recipient me@example.com "My Name"
 python -m src.cli send-mail 2026-12-04 --test-to me@example.com
 python -m src.cli backfill --from 2026-01-01
 python -m src.cli import-legacy "C:\path\to\old.db" --dry-run
+python -m src.cli serve --port 8000
 ```
 
 Days are given as `YYYY-MM-DD` and always mean the **delivery day**, the day the prices apply to.
@@ -149,6 +150,74 @@ logic the exact hour is not critical):
 
 On Windows, create a task in the Task Scheduler with the interpreter from `.venv\Scripts\python.exe`,
 the arguments `-m src.cli daily`, and the project folder as the start directory.
+
+## API
+
+SpotPulse provides a small read-only JSON API.
+
+```bash
+python -m src.cli serve                          # http://127.0.0.1:5000
+python -m src.cli serve --host 0.0.0.0 --port 8000
+```
+
+### `GET /data`
+
+Returns the prices and key figures of one delivery day.
+
+| Parameter | Description |
+| --- | --- |
+| `date` | Delivery day as `YYYY-MM-DD`. Optional: without it, the latest stored delivery day is returned. |
+
+Example: `GET /data?date=2026-12-04` (shortened; the real response contains all slots
+and all `period_stats` fields)
+
+```json
+{
+  "delivery_date": "2026-12-04",
+  "unit": "EUR/MWh",
+  "timezone": "Europe/Berlin",
+  "slot_count": 96,
+  "prices": [
+    { "position": 1, "start": "2026-12-04T00:00:00+01:00", "price": 293.0 },
+    { "position": 2, "start": "2026-12-04T00:15:00+01:00", "price": 285.0 }
+  ],
+  "stats": {
+    "average": 441.79,
+    "minimum": { "position": 96, "start": "2026-12-04T23:45:00+01:00", "price": 250.06 },
+    "maximum": { "position": 70, "start": "2026-12-04T17:15:00+01:00", "price": 716.3 },
+    "cheapest_hour": { "start": "2026-12-04T03:30:00+01:00", "average": 254.9 },
+    "negative_slots": 0
+  },
+  "period_stats": {
+    "month_average": ...,
+    "month_days_covered": 4,
+    "month_days_total": 4,
+    "year_average": ...,
+    "year_days_covered": 338,
+    "year_days_total": 338,
+    "workdays_average_year": ...,
+    "workdays_slot_count": ...
+  }
+}
+```
+
+| Status | Meaning |
+| --- | --- |
+| `200` | Prices and key figures of the day |
+| `400` | Invalid `date` parameter |
+| `404` | No prices stored (for the requested day) |
+| `500` | The stored prices of the day are incomplete |
+
+Errors are returned as `{"error": "..."}`.
+
+Notes:
+
+- `start` times are in Europe/Berlin with the UTC offset, so clock-change days are unambiguous.
+- The `*_days_covered` and `*_days_total` fields show how complete the month and year averages are.
+- The server started by `serve` is the Flask development server. For production use a WSGI server
+  behind a reverse proxy, for example `gunicorn "src.spotpulse.api.app:create_app()"` on Linux
+  or `waitress` on Windows.
+- The API has no authentication.
 
 ## Importing legacy data
 
@@ -180,9 +249,11 @@ src/
 │   ├── backfill.py
 │   ├── import_legacy_prices.py
 │   ├── run_pipeline.py
-│   └── send_mail.py
+│   ├── send_mail.py
+│   └── serve.py
 └── spotpulse/
     ├── main.py                   # daily job
+    ├── api/                      # Flask app and the /data endpoint
     ├── core/                     # settings and database setup
     ├── models/                   # SQLAlchemy models
     ├── repositories/             # database access per table
@@ -210,4 +281,3 @@ src/
 | Plausible price range for validation | `MIN_PLAUSIBLE_PRICE` / `MAX_PLAUSIBLE_PRICE` in `pipeline/validator.py` |
 | Waiting behavior of the daily job | `RETRY_INTERVAL_SECONDS` / `MAX_WAIT_SECONDS` in `main.py` |
 | Workweek window for the workdays average | `WORKWEEK_CUTOFF_HOUR` in `pipeline/period_stats.py` |
- 

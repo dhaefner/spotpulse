@@ -27,22 +27,8 @@ It is the rebuild of the earlier ESMP spot market project.
   and importing legacy data
 
 ## How it works
+![How it works](how-it-works.svg)
 
-```mermaid
-flowchart LR
-    A[ENTSO-E API] --> B[entsoe_client]
-    B --> C[parser]
-    C --> D[validator]
-    D --> E[(prices)]
-    E --> F[enricher + period stats]
-    F --> G[chart renderer]
-    F --> L[JSON API /data]
-    G --> H[(charts)]
-    F --> I[mail builder]
-    H --> I
-    I --> J[SMTP]
-    J --> K[(mail_log)]
-```
 
 - **Day-ahead prices** are published for the next day around 13:00 Berlin time.
   The daily job starts earlier if you like and waits (retrying every 10 minutes, up to 4 hours).

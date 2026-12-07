@@ -10,7 +10,7 @@ class RecipientsRepository:
     def get_all(self) -> list[Recipients]:
         return list(self.db.scalars(select(Recipients).order_by(Recipients.id)))
 
-    def get_emails(self) -> list(str):
+    def get_emails(self) -> list[str]:
         return list(self.db.scalars(select(Recipients.email).order_by(Recipients.id)))
 
     def get_by_id(self, recipient_id: int) -> Recipients | None:

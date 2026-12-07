@@ -25,10 +25,11 @@ It is the rebuild of the earlier ESMP spot market project.
 - Read-only JSON API with the prices and key figures of a delivery day (`GET /data`)
 - Central command line interface for all tasks, plus scripts for backfilling
   and importing legacy data
+- Docker setup with Compose: MySQL, API, and services for the CLI and database migrations
 
 ## How it works
-![How it works](how-it-works.svg)
 
+![How it works](how-it-works.svg)
 
 - **Day-ahead prices** are published for the next day around 13:00 Berlin time.
   The daily job starts earlier if you like and waits (retrying every 10 minutes, up to 4 hours).
@@ -45,6 +46,7 @@ It is the rebuild of the earlier ESMP spot market project.
 - A database (MySQL is the target; the models use SQLAlchemy 2.0)
 - An ENTSO-E Transparency Platform API token
 - An SMTP account for sending mail
+- Docker with Compose (optional, to run everything in containers)
 
 ## Installation
 
@@ -84,6 +86,12 @@ LOG_LEVEL=INFO
 ```
 
 SMTP port 465 uses implicit TLS, every other port uses STARTTLS.
+
+Once the settings are in place, create or update the database schema with the Alembic migrations:
+
+```bash
+alembic upgrade head
+```
 
 ## Usage
 
@@ -137,6 +145,78 @@ logic the exact hour is not critical):
 On Windows, create a task in the Task Scheduler with the interpreter from `.venv\Scripts\python.exe`,
 the arguments `-m src.cli daily`, and the project folder as the start directory.
 
+## Docker
+
+The repository contains a `Dockerfile` and a Compose setup. One image runs everything.
+
+| Service | Purpose |
+| --- | --- |
+| `mysql` | MySQL 8.4 with a persistent volume (also reachable on `127.0.0.1:3307` for database tools) |
+| `api` | The API, served by gunicorn on `127.0.0.1:8000` |
+| `migrate` | Runs Alembic, for example `upgrade head` |
+| `cli` | The central CLI: the daily job and one-off commands |
+
+`migrate` and `cli` are not started by `docker compose up`. Run them with `docker compose run --rm`.
+
+### Setup
+
+1. Create the `.env` file (see [Configuration](#configuration)). The database container additionally needs
+   `MYSQL_ROOT_PASSWORD`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`. Compose sets `DB_HOST` and `DB_PORT` for the
+   containers itself, because inside the Compose network the database is reachable as `mysql` on port 3306.
+2. Build the image, start the database and wait until it is healthy (`docker compose ps`):
+
+   ```bash
+   docker compose build
+   docker compose up -d mysql
+   ```
+
+3. Create or update the database schema:
+
+   ```bash
+   docker compose run --rm migrate upgrade head
+   ```
+
+4. Start the API and check it:
+
+   ```bash
+   docker compose up -d api
+   curl http://127.0.0.1:8000/data
+   ```
+
+### Running commands
+
+```bash
+docker compose run --rm cli                    # list all commands
+docker compose run --rm cli send-mail 2026-12-04 --test-to me@example.com
+docker compose run --rm cli backfill --from 2026-01-01
+docker compose run --rm cli daily --no-wait
+docker compose run --rm migrate current        # current migration version
+docker compose logs -f api
+```
+
+### Daily job
+
+Run the daily job from the scheduler of the machine that hosts Docker, for example with cron:
+
+```
+0 12 * * * cd /path/to/spotpulse && docker compose run --rm -T cli daily >> /var/log/spotpulse.log 2>&1
+```
+
+`-T` is required because cron has no terminal. On Windows, create a task in the Task Scheduler with the
+program `docker`, the arguments `compose run --rm -T cli daily` and the project folder as the start directory.
+
+### Good to know
+
+- Rebuild the image after every code change: `docker compose build`.
+- Settings reach the containers through the `x-app` block of `docker-compose.yaml`. A new setting in
+  `config.py` must be added there as well.
+- The `.env` file is not part of the image (see `.dockerignore`).
+- The database lives in the volume `mysql_data`. `docker compose down` keeps it, `docker compose down -v` deletes it.
+- Containers run in UTC. This only affects log timestamps, the application calculates in Europe/Berlin.
+- The API is bound to `127.0.0.1`. Put a reverse proxy in front of it to reach it from other machines.
+- The legacy import needs the SQLite file inside the container:
+  `docker compose run --rm -v /path/to/old.db:/data/old.db:ro cli import-legacy /data/old.db --dry-run`
+
 ## API
 
 SpotPulse provides a small read-only JSON API.
@@ -175,14 +255,14 @@ and all `period_stats` fields)
     "negative_slots": 0
   },
   "period_stats": {
-    "month_average": ...,
+    "month_average": 0,
     "month_days_covered": 4,
     "month_days_total": 4,
-    "year_average": ...,
+    "year_average": 0,
     "year_days_covered": 338,
     "year_days_total": 338,
-    "workdays_average_year": ...,
-    "workdays_slot_count": ...
+    "workdays_average_year": 0,
+    "workdays_slot_count": 0
   }
 }
 ```
@@ -225,7 +305,12 @@ Run it with `--dry-run` first. Rejected days can be loaded from ENTSO-E with `ba
 | `mail_log` | `delivery_date` | Days for which the mail was already sent |
 | `recipients` | `id` | Mail recipients (unique email, optional name) |
 
+The schema is managed with Alembic migrations (`alembic upgrade head`).
+
 ## Project structure
+
+Besides `src/`, the project root contains the `Dockerfile`, `docker-compose.yaml`, `.dockerignore`,
+the Alembic configuration and migrations, `requirements.txt` and `.env.example`.
 
 ```
 src/

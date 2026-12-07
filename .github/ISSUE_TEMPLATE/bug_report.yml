@@ -1,0 +1,80 @@
+name: Bug report
+description: Report something that does not work as expected
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        **Never post secrets.** Remove API keys, passwords, SMTP data and recipient email addresses
+        from logs and screenshots. Security problems must not be reported here, see CONTRIBUTING.md.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: What goes wrong? Describe what you expected and what happened instead.
+      placeholder: "The daily job finishes without an error, but the mail contains no chart."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: |
+        Numbered steps that lead to the bug, starting from a clean state if possible.
+        Include the exact command, the delivery day and anything special about the data
+        (for example a clock-change day or missing prices).
+      placeholder: |
+        1. Start the database: `docker compose up -d mysql`
+        2. Run `python -m src.cli daily 2026-12-04 --no-wait`
+        3. Open the mail and look at the chart
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Relevant part of the log or the full traceback. Use `LOG_LEVEL=DEBUG` if needed. Remove secrets first.
+      render: text
+
+  - type: input
+    id: branch
+    attributes:
+      label: Branch name for the fix
+      description: Name of the branch that will contain the fix, following the convention `fix/short-description`.
+      placeholder: "fix/handle-empty-entsoe-response"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: How do you run SpotPulse?
+      options:
+        - Docker Compose
+        - Local Python (virtual environment)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Output of `git rev-parse --short HEAD`, or the release you use.
+      placeholder: "a1b2c3d"
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues and this bug has not been reported yet
+          required: true
+        - label: I removed all secrets and recipient email addresses from this report
+          required: true

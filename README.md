@@ -51,7 +51,7 @@ It is the rebuild of the earlier ESMP spot market project.
 ## Installation
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/dhaefner/spotpulse.git
 cd spotpulse
 python -m venv .venv
 .venv\Scripts\activate          # Windows

@@ -1,0 +1,65 @@
+name: Feature request
+description: Suggest an idea or an improvement
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your idea! A clear description of the problem helps most.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What is missing or inconvenient today? Who would benefit?
+      placeholder: "I want to be notified when the price is negative for more than two hours."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe what you would like to see. Examples of the expected output (mail text, JSON, command) are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you thought about, or workarounds you use today.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Pipeline (ENTSO-E, parser, validator)
+        - Statistics
+        - Chart
+        - Mail
+        - API
+        - CLI
+        - Docker and deployment
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: branch
+    attributes:
+      label: Branch name (optional)
+      description: Name of the branch for the implementation, following the convention `feature/short-description`.
+      placeholder: "feature/negative-price-alert"
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues and this idea has not been suggested yet
+          required: true
+        - label: I would be willing to work on this myself

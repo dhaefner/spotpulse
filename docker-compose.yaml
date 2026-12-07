@@ -1,0 +1,77 @@
+name: spotpulse
+
+# Shared settings of the application services
+x-app: &app
+  image: spotpulse:latest
+  build: .
+  environment:
+    # Inside the compose network the database is reachable as "mysql" on its internal port
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_NAME: ${DB_NAME}
+    DB_USER: ${DB_USER}
+    DB_PASSWORD: ${DB_PASSWORD}
+    ENTSOE_API_KEY: ${ENTSOE_API_KEY}
+    SMTP_HOST: ${SMTP_HOST}
+    SMTP_PORT: ${SMTP_PORT}
+    SMTP_USER: ${SMTP_USER}
+    SMTP_PASSWORD: ${SMTP_PASSWORD}
+    SMTP_FROM: ${SMTP_FROM}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  depends_on:
+    mysql:
+      condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: spotpulse-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/conf.d:/etc/mysql/conf.d:ro
+    healthcheck:
+      # 127.0.0.1 forces TCP, so the check does not pass during the temporary
+      # initialization server of the first start
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # The API (default command of the image)
+  api:
+    <<: *app
+    env_file: .env
+    container_name: spotpulse-api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"  # only reachable from this machine, put a reverse proxy in front
+
+  # Database migrations, not started by "docker compose up":
+  #   docker compose run --rm migrate upgrade head
+  migrate:
+    <<: *app
+    env_file: .env
+    entrypoint: ["alembic"]
+    profiles: ["jobs"]
+
+  # One-off commands, not started by "docker compose up":
+  #   docker compose run --rm cli daily
+  #   docker compose run --rm cli backfill --from 2026-01-01
+  cli:
+    <<: *app
+    env_file: .env
+    entrypoint: ["python", "-m", "src.cli"]
+    profiles: ["jobs"]
+
+volumes:
+  mysql_data:

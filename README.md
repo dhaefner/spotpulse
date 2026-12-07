@@ -352,3 +352,11 @@ src/
 | Plausible price range for validation | `MIN_PLAUSIBLE_PRICE` / `MAX_PLAUSIBLE_PRICE` in `pipeline/validator.py` |
 | Waiting behavior of the daily job | `RETRY_INTERVAL_SECONDS` / `MAX_WAIT_SECONDS` in `main.py` |
 | Workweek window for the workdays average | `WORKWEEK_CUTOFF_HOUR` in `pipeline/period_stats.py` |
+
+## Contributing
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Released under the [MIT License](LICENSE).

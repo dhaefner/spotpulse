@@ -1,0 +1,23 @@
+# Secrets must never end up in the image
+.env
+
+# Version control and IDE
+.git
+.gitignore
+.idea/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local files
+*.db
+chart_*.png
+
+# Not needed at runtime
+docker/
+docs/
+README.md
+Dockerfile
+docker-compose.yaml

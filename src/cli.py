@@ -11,7 +11,7 @@ class Command:
 
 COMMANDS: dict[str, Command] = {
     "daily": Command(
-        "src.spotpuls.main",
+        "src.spotpulse.main",
         "Daily job: fetch prices, create chart, send mail (waits for the prices)",
     ),
     "send-mail": Command(

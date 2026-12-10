@@ -137,7 +137,6 @@ def _load_content(db: Session, day: date) -> MailContent:
     prices = {row.position: row.price for row in rows}
     validate_prices(day, prices)
 
-    generate_chart(db, day)  # does nothing if the chart already exists
     chart = ChartRepository(db).get_image(day)
     if chart is None:
         raise MailError(f"No chart available for {day}")

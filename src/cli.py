@@ -30,6 +30,10 @@ COMMANDS: dict[str, Command] = {
         "src.scripts.import_legacy_prices",
         "One-off import of legacy prices from a SQLite file (--dry-run to check)",
     ),
+    "export-year": Command(
+        "src.scripts.export_year",
+        "Export all prices of a year to an Excel file: <year> [-o file.xlsx]",
+    ),
     "run-pipeline": Command(
         "src.scripts.run_pipeline",
         "Test run: prices, statistics and chart file for one day",

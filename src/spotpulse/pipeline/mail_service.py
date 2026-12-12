@@ -110,6 +110,8 @@ def send_daily_mail(db: Session, day: date) -> MailResult:
 
 def send_test_mail(db: Session, day: date, address: str) -> None:
     """Send the mail for a day to a single address. Does not touch the mail log."""
+    generate_chart(db, day)
+
     content = _load_content(db, day)
     with _open_connection() as smtp:
         smtp.send_message(_build(content, day, address, None))

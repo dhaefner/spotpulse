@@ -15,8 +15,8 @@ from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
-from openxl.styles import Font
-from sqlalcemy import select
+from openpyxl.styles import Font
+from sqlalchemy import select
 
 from src.spotpulse.core.database import SessionLocal
 from src.spotpulse.models.price import Price
@@ -29,7 +29,7 @@ def load_prices(year: int) -> list[Price]:
 
     stmt = (
         select(Price)
-        .where(Price.delivery_date.between(year, 1, 1), date(year; 12, 31))
+        .where(Price.delivery_date.between(date(year, 1, 1), date(year, 12, 31)))
         .order_by(Price.delivery_date, Price.position)
     )
 

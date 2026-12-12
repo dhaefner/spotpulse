@@ -46,8 +46,8 @@ def build_message(
     message.set_content(_text_body(greeting, day, rows, high_title, hour_rows))
 
     message.add_alternative(
-        _html_body(greetig, day, rows, high_title, hour_rows),
-        aubtype="html",
+        _html_body(greeting, day, rows, high_title, hour_rows),
+        subtype="html",
     )
     message.add_attachment(
         chart_png,
@@ -148,7 +148,6 @@ def _html_body(
     rows: list[tuple[str, str]],
     high_title: str,
     hour_rows: list[HourRow],
-    chart_cid: str,
 ) -> str:
     table_rows = "".join(
         f'<tr><td style="padding:4px 16px 4px 0;color:#57606a;">{escape(label)}</td>'

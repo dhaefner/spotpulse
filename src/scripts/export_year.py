@@ -84,7 +84,7 @@ def write_excel(prices: list[Price], year: int, path: Path) -> None:
                     cell(price.position),
                     cell(start, "DD.MM.YYYY HH:MM"),
                     cell(end, "DD.MM.YYYY HH:MM"),
-                    cell(price.price, "#,##00"),
+                    cell(price.price),
                 ]
             )
 

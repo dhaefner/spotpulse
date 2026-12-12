@@ -18,8 +18,8 @@ It is the rebuild of the earlier ESMP spot market project.
 - Computes the average of the current month, the current year,
   and the year-to-date **workdays average** (Monday 06:00 to Saturday 06:00, Europe/Berlin)
 - Renders a price chart (PNG) with the day, month, year and workday averages as lines
-- Sends an HTML mail with the chart embedded, the key figures and a list of all slots
-  above 200 EUR/MWh (plain text fallback included)
+- Sends an HTML mail with the key figures and a list of all slots above 200 EUR/MWh
+  (plain text fallback included), with the price chart attached as a PNG file
 - Every step is idempotent: prices, chart and mail are skipped if they already
   exist for the day
 - Read-only JSON API with the prices and key figures of a delivery day (`GET /data`)
@@ -337,7 +337,7 @@ src/
     │   ├── runner.py             # fetch, parse, validate, store
     │   ├── chart_renderer.py     # chart as PNG
     │   ├── chart_service.py      # render and store the chart
-    │   ├── mail_builder.py       # mail text, HTML and inline chart
+    │   ├── mail_builder.py       # mail text, HTML and chart attachemnt
     │   └── mail_service.py       # recipients, sending, mail log
     └── utils/
         └── time_utils.py         # market time, slots, DST handling

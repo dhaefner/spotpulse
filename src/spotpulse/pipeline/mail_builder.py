@@ -31,7 +31,7 @@ def build_message(
     high_slots: list[SlotInfo],
     chart_png: bytes,
 ) -> EmailMessage:
-    """Build one mail: plain text fallback plus HTML with the chart embedded inline."""
+    """Build one mail: plain text and HTML body, chart attached as a PNG file."""
     rows = _rows(stats, period)
     hour_rows = _hour_rows(high_slots)
     high_title = (
@@ -45,13 +45,15 @@ def build_message(
     message["To"] = formataddr((recipient_name or "", recipient_email))
     message.set_content(_text_body(greeting, day, rows, high_title, hour_rows))
 
-    chart_cid = make_msgid(domain="spotpulse.local")  # includes angle brackets
     message.add_alternative(
-        _html_body(greeting, day, rows, high_title, hour_rows, chart_cid[1:-1]),
-        subtype="html",
+        _html_body(greetig, day, rows, high_title, hour_rows),
+        aubtype="html",
     )
-    message.get_payload()[1].add_related(
-        chart_png, maintype="image", subtype="png", cid=chart_cid
+    message.add_attachment(
+        chart_png,
+        maintype="image",
+        subtype="png",
+        filename=f"spotprices_{day.isoformat()}.png",
     )
     return message
 
@@ -159,8 +161,7 @@ def _html_body(
 <p>Day-ahead prices {ZONE_LABEL} for <strong>{day.isoformat()}</strong>
 (EUR/MWh, times in Europe/Berlin):</p>
 <table style="border-collapse:collapse;margin-bottom:16px;">{table_rows}</table>
-<img src="cid:{chart_cid}" alt="Price chart for {day.isoformat()}"
-     style="max-width:100%;height:auto;">
+<p> The price chart is attached to this mail.</p>
 {_high_html(high_title, hour_rows)}
 </body>
 </html>"""
